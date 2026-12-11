@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Run AudioFlex from source. Optionally pass an audio file: ./audioflex song.mp3
+DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+cd "$DIR" && exec "$DIR/.venv/bin/python" -m app.main "$@"

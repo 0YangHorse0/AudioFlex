@@ -1,0 +1,31 @@
+[project]
+name = "audioflex"
+version = "1.0.0"
+description = "Clean up, EQ, compress and master audio with instant A/B comparison"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "pyloudnorm", "pedalboard", "av"]
+
+[project.optional-dependencies]
+gui = ["PySide6", "pyqtgraph"]
+dev = ["pytest"]
+
+[project.scripts]
+audioflex-cli = "app.cli:main"
+
+[project.gui-scripts]
+audioflex = "app.main:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+"app.gui" = ["assets/*.svg"]
