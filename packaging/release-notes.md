@@ -1,3 +1,10 @@
+## What's new in 1.1
+
+- **New: Clarity setting.** An adjustable *Clarity* slider brings vocals and instruments forward: less low-mid mud, more presence and air. *Auto master*, *Vocal focus* and *Restore old recordings* now use it by default.
+- **Fixed: scrolling changed settings.** Scrolling the settings panel with the mouse wheel or trackpad no longer changes the preset, the loudness target or a slider under the cursor while the panel scrolls.
+
+Presets saved with 1.0 keep working and open with Clarity off.
+
 ## Download
 
 | System | File |

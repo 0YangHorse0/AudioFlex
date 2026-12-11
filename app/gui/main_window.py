@@ -19,7 +19,7 @@ from . import theme
 from .icons import app_icon, app_pixmap, icon
 from .player import Player, pick_config, to_pcm
 from .widgets import (Card, DropZone, EqBand, ParamSlider, Segmented, SpectrumView, StatTile, Toggle,
-                      WaveformView, label)
+                      WaveformView, WheelGuard, label)
 from .worker import Loaded, Processed, Worker
 
 APP_NAME = "AudioFlex"
@@ -242,6 +242,13 @@ class MainWindow(QMainWindow):
         self.eq_card.add(self.lowpass)
         col.addWidget(self.eq_card)
 
+        card = Card("Clarity", "Brings vocals and instruments forward: less mud, more presence and air")
+        self.clarity = ParamSlider("Amount", 0, 1, 0.05, 0, lambda x: "off" if x == 0 else f"{x * 100:.0f}%",
+                                   "Cuts low-mid muddiness, lifts presence and adds high harmonics.\n"
+                                   "Higher values sound brighter; too much can sound harsh")
+        card.add(self.clarity)
+        col.addWidget(card)
+
         self.comp_card = Card("Compressor", "Evens out loud and quiet parts", switch=True)
         self.comp_thr = ParamSlider("Threshold", -40, 0, 1, -18, lambda x: f"{x:.0f} dB",
                                     "Audio louder than the threshold is compressed")
@@ -277,7 +284,7 @@ class MainWindow(QMainWindow):
         self.declick.toggled.connect(changed)
         self.hum.changed.connect(changed)
         self.loud.currentIndexChanged.connect(changed)
-        for w in (self.denoise, self.highpass, self.lowpass, *self.bands, self.comp_thr, self.comp_ratio,
+        for w in (self.denoise, self.highpass, self.lowpass, *self.bands, self.clarity, self.comp_thr, self.comp_ratio,
                   self.width_s, self.bass, self.ceiling):
             w.valueChanged.connect(changed)
 
@@ -286,6 +293,7 @@ class MainWindow(QMainWindow):
         scroll.setWidget(panel)
         scroll.setFixedWidth(372)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        WheelGuard(scroll).install(panel)
         h.addWidget(scroll)
 
         # ---------------- right column: player, meters, plots
@@ -404,6 +412,7 @@ class MainWindow(QMainWindow):
             gains[i] += b["gain_db"]
         for s, gdb in zip(self.bands, gains):
             s.set_value(float(np.clip(gdb, -12, 12)))
+        self.clarity.set_value(p.get("clarity") or 0.0)
         c = p.get("compressor")
         self.comp_card.set_on(bool(c))
         self.comp_thr.set_value((c or {}).get("threshold_db", -18))
@@ -435,6 +444,7 @@ class MainWindow(QMainWindow):
             "declick": self.declick.isChecked(),
             "eq": {"highpass": hp or None, "lowpass": None if lp >= 20 else lp * 1000, "bands": bands}
             if eq_on else None,
+            "clarity": self.clarity.value(),
             "compressor": {"threshold_db": self.comp_thr.value(), "ratio": self.comp_ratio.value(),
                            "attack_ms": 20, "release_ms": 200} if self.comp_card.is_on() else None,
             "stereo_width": self.width_s.value(),

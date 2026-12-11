@@ -1,4 +1,4 @@
-"""Processing chain: restoration → EQ → compressor → stereo/bass → loudness → limiter.
+"""Processing chain: restoration → EQ → clarity → compressor → stereo/bass → loudness → limiter.
 
 Engine caches intermediate results: if only the loudness changed, noise reduction and
 EQ are not recomputed. This is what keeps live tweaking fast.
@@ -10,6 +10,7 @@ import json
 import numpy as np
 from pedalboard import Pedalboard
 
+from .effects.clarity import clarity
 from .effects.denoise import declick, remove_hum, spectral_denoise
 from .effects.dynamics import build_compressor, limit
 from .effects.eq import apply_cuts, build_eq
@@ -17,7 +18,7 @@ from .effects.stereo import bass_enhance, stereo_width
 from .loudness import gain_to_target
 
 RESTORE_KEYS = ("declick", "hum_hz", "denoise")
-TONE_KEYS = ("eq", "compressor", "bass_enhance", "stereo_width")
+TONE_KEYS = ("eq", "clarity", "compressor", "bass_enhance", "stereo_width")
 
 
 def _key(preset: dict, keys: tuple[str, ...]) -> str:
@@ -39,11 +40,12 @@ def tone(x: np.ndarray, sr: int, preset: dict) -> np.ndarray:
     eq = preset.get("eq") or {}
     if eq.get("highpass") or eq.get("lowpass"):
         x = apply_cuts(x, sr, eq.get("highpass"), eq.get("lowpass"))
-    plugins = build_eq(eq) if eq else []
+    if eq.get("bands"):
+        x = Pedalboard(build_eq(eq))(x, sr)
+    if preset.get("clarity"):
+        x = clarity(x, sr, float(preset["clarity"]))
     if preset.get("compressor"):
-        plugins.append(build_compressor(preset["compressor"]))
-    if plugins:
-        x = Pedalboard(plugins)(x, sr)
+        x = Pedalboard([build_compressor(preset["compressor"])])(x, sr)
     if preset.get("bass_enhance"):
         x = bass_enhance(x, sr, float(preset["bass_enhance"]))
     if preset.get("stereo_width") not in (None, 1.0):

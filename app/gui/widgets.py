@@ -7,9 +7,9 @@ os.environ.setdefault("PYQTGRAPH_QT_LIB", "PySide6")
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import Property, QEasingCurve, QPropertyAnimation, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, Property, QEasingCurve, QPropertyAnimation, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import (QAbstractButton, QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton,
+from PySide6.QtWidgets import (QAbstractButton, QAbstractScrollArea, QApplication, QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton,
                                QSizePolicy, QSlider, QVBoxLayout, QWidget)
 
 from . import theme
@@ -23,6 +23,31 @@ def label(text: str = "", role: str | None = None) -> QLabel:
     if role:
         w.setProperty("role", role)
     return w
+
+
+# ---------------------------------------------------------------- wheel guard
+class WheelGuard(QObject):
+    """Sends mouse-wheel events from sliders and drop-down lists to the scroll area.
+
+    Without it, scrolling the settings panel changes whichever control passes under the
+    cursor (and the panel scrolls at the same time). Values change only by dragging,
+    clicking or the keyboard.
+    """
+
+    def __init__(self, area: QAbstractScrollArea):
+        super().__init__(area)
+        self._area = area
+
+    def install(self, root: QWidget) -> None:
+        for w in (*root.findChildren(QSlider), *root.findChildren(QComboBox)):
+            w.setFocusPolicy(Qt.FocusPolicy.StrongFocus)  # the wheel must not focus it either
+            w.installEventFilter(self)
+
+    def eventFilter(self, obj, e):
+        if e.type() == QEvent.Type.Wheel:
+            QApplication.sendEvent(self._area.verticalScrollBar(), e)
+            return True
+        return super().eventFilter(obj, e)
 
 
 # ---------------------------------------------------------------- toggle

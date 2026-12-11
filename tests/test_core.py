@@ -133,3 +133,18 @@ def test_encoders_handle_unusual_rates_and_mono(tmp_path, ext, sr):
 def test_unsupported_output_format(tmp_path):
     with pytest.raises(ValueError):
         save_audio(tmp_path / "x.txt", tone([440]), SR)
+
+
+def test_clarity_lifts_presence_and_cuts_mud():
+    from app.core.effects.clarity import clarity
+    x = tone([300, 1000, 3500])
+    out = clarity(x, SR, 1.0)
+    assert band_db(out, 300) < band_db(x, 300) - 1.5
+    assert band_db(out, 3500) > band_db(x, 3500) + 1.5
+    assert abs(band_db(out, 1000) - band_db(x, 1000)) < 1.0
+    assert np.isfinite(out).all() and out.dtype == np.float32
+
+
+def test_clarity_off_is_identity():
+    x = tone([440])
+    assert np.array_equal(process(x, SR, {"clarity": 0}), process(x, SR, {}))
